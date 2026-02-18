@@ -4,9 +4,31 @@ function saveTasks() {
     localStorage.setItem("tasks", JSON.stringify(tasks));
 }
 
+function formatDate(dateTime) {
+    if (!dateTime) return "No due date";
+    const date = new Date(dateTime);
+    const options = { 
+        month: 'short', 
+        day: 'numeric', 
+        hour: '2-digit', 
+        minute: '2-digit' 
+    };
+    return date.toLocaleDateString('en-US', options);
+}
+
 function renderTasks() {
     const taskList = document.getElementById("taskList");
     taskList.innerHTML = "";
+
+    if (tasks.length === 0) {
+        taskList.innerHTML = `
+            <div class="empty-state">
+                <span>📝</span>
+                <p>No tasks yet. Add your first task above!</p>
+            </div>
+        `;
+        return;
+    }
 
     tasks.forEach((task, index) => {
         const li = document.createElement("li");
@@ -24,19 +46,22 @@ function renderTasks() {
         actions.className = "actions";
 
         const completeBtn = document.createElement("button");
-        completeBtn.textContent = "✔";
+        completeBtn.textContent = "✓";
+        completeBtn.title = task.completed ? "Mark incomplete" : "Mark complete";
         completeBtn.onclick = function () {
             toggleComplete(index);
         };
 
         const editBtn = document.createElement("button");
-        editBtn.textContent = "✏";
+        editBtn.textContent = "✎";
+        editBtn.title = "Edit task";
         editBtn.onclick = function () {
             editTask(index);
         };
 
         const deleteBtn = document.createElement("button");
-        deleteBtn.textContent = "🗑";
+        deleteBtn.textContent = "✕";
+        deleteBtn.title = "Delete task";
         deleteBtn.onclick = function () {
             deleteTask(index);
         };
@@ -48,8 +73,9 @@ function renderTasks() {
         taskTop.appendChild(span);
         taskTop.appendChild(actions);
 
-        const date = document.createElement("small");
-        date.textContent = "📅 " + (task.dateTime || "No date");
+        const date = document.createElement("div");
+        date.className = "date-display";
+        date.innerHTML = `📅 ${formatDate(task.dateTime)}`;
 
         li.appendChild(taskTop);
         li.appendChild(date);
@@ -65,11 +91,11 @@ function addTask() {
     const dateTime = document.getElementById("taskDateTime").value;
 
     if (text.trim() === "") {
-        alert("Enter a task");
+        alert("Please enter a task");
         return;
     }
 
-    tasks.push({
+    tasks.unshift({
         text: text,
         dateTime: dateTime,
         completed: false
@@ -87,8 +113,10 @@ function toggleComplete(index) {
 }
 
 function deleteTask(index) {
-    tasks.splice(index, 1);
-    renderTasks();
+    if (confirm("Are you sure you want to delete this task?")) {
+        tasks.splice(index, 1);
+        renderTasks();
+    }
 }
 
 function editTask(index) {
@@ -98,5 +126,12 @@ function editTask(index) {
         renderTasks();
     }
 }
+
+// Allow adding task with Enter key
+document.getElementById("taskInput").addEventListener("keypress", function(e) {
+    if (e.key === "Enter") {
+        addTask();
+    }
+});
 
 renderTasks();
